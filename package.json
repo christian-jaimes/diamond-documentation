@@ -192,6 +192,11 @@
         "category": "Diamond"
       },
       {
+        "command": "diamond.revealHeading",
+        "title": "Go to Heading",
+        "category": "Diamond"
+      },
+      {
         "command": "diamond.refreshBacklinks",
         "title": "Refresh Backlinks",
         "category": "Diamond",
@@ -325,6 +330,10 @@
           "name": "Graph"
         },
         {
+          "id": "diamond.toc",
+          "name": "Table of Contents"
+        },
+        {
           "id": "diamond.backlinks",
           "name": "Backlinks"
         },
@@ -377,6 +386,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "diamond.revealHeading",
+          "when": "false"
+        },
         {
           "command": "diamond.refreshBacklinks",
           "when": "false"
