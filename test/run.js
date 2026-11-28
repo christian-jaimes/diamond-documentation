@@ -81,6 +81,22 @@ assert.strictEqual(em.searchEmoji('rocket')[0].emoji, '🚀');
 assert.ok(em.searchEmoji('happy').length > 3);
 assert.strictEqual(em.searchEmoji('zzzzqq').length, 0);
 
+// Slash menu
+const slash = require('../out/shared/slash');
+assert.deepStrictEqual(slash.slashContext('/'), { query: '', typed: 1 });
+assert.deepStrictEqual(slash.slashContext('  /h2'), { query: 'h2', typed: 3 });
+assert.deepStrictEqual(slash.slashContext('- /tab'), { query: 'tab', typed: 4 });
+assert.deepStrictEqual(slash.slashContext('> /co'), { query: 'co', typed: 3 });
+assert.deepStrictEqual(slash.slashContext('text /code bl'), { query: 'code bl', typed: 8 });
+assert.strictEqual(slash.slashContext('http://x'), undefined);
+assert.strictEqual(slash.slashContext('and/or'), undefined);
+assert.strictEqual(slash.slashContext('a / b'), undefined);
+assert.strictEqual(slash.filterSlash('').length, slash.SLASH_ITEMS.length);
+assert.strictEqual(slash.filterSlash('h2')[0].title, 'Heading 2');
+assert.strictEqual(slash.filterSlash('tab')[0].title, 'Table');
+assert.strictEqual(slash.filterSlash('todo')[0].title, 'To-do list');
+assert.strictEqual(slash.filterSlash('usr').length, 0);
+
 // Graph node labels
 const nl = require('../out/shared/nodeLabel');
 assert.strictEqual(nl.nodeLabel('title', { path: 'guides/setup.md', isMarkdown: true, heading: 'Setting up' }), 'Setting up');
