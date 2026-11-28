@@ -1,7 +1,7 @@
 {
   "name": "diamond-documentation",
-  "displayName": "Diamond: Knowledge Manager for Markdown Notes - Wikilinks & Graph",
-  "description": "A knowledge layer for your project docs: live Markdown editor with wikilinks, backlinks, an interactive knowledge graph, table of contents and spellcheck.",
+  "displayName": "Diamond: Markdown Documentation - live editor",
+  "description": "Markdown editor and knowledge layer for your project docs: live preview, wikilinks, backlinks, graph view, automatic table of contents, Markdown emoji, Mermaid preview, list editing, auto completion, GitHub styling and spellcheck. Local-first, GitHub friendly, no telemetry.",
   "version": "1.0.2",
   "publisher": "christian-jaimes",
   "license": "MIT",
@@ -47,7 +47,20 @@
     "table of contents",
     "spellcheck",
     "local-first",
-    "git"
+    "git",
+    "markdown emoji",
+    "markdown notes",
+    "markdown viewer",
+    "markdown preview",
+    "markdown shortcuts",
+    "mermaid preview",
+    "automatic table of contents",
+    "list editing",
+    "auto completion",
+    "github styling",
+    "github friendly",
+    "no telemetry",
+    "wysiwyg editing"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [

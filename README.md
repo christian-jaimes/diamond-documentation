@@ -1,6 +1,6 @@
 <p align="center"><img src="media/diamond-documentation-banner.png" alt="Diamond Documentation Banner"></p>
 
-# Diamond: Knowledge Manager for Markdown Notes - Wikilinks & Graph
+# Diamond: Markdown Documentation - live editor
 
 <div align="center">
 
