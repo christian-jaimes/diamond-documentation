@@ -2,7 +2,7 @@
   "name": "diamond-documentation",
   "displayName": "Diamond: Markdown Documentation - live editor",
   "description": "Markdown editor and knowledge layer for your project docs: live preview, wikilinks, backlinks, graph view, automatic table of contents, Markdown emoji, Mermaid preview, list editing, auto completion, GitHub styling and spellcheck. Local-first, GitHub friendly, no telemetry.",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "publisher": "christian-jaimes",
   "license": "MIT",
   "repository": {

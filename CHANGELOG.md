@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0
+
+### Live editor
+
+- **Brackets wrap a selection** (#13): typing `(`, `[`, `{` or `"` over selected text surrounds it instead of replacing it, in the live editor (also with auto-closing off) and in the source editor.
+- **Emoji** (#15): a toolbar button opens an emoji picker with search and categories, typing `:smi` suggests emoji, and `:smile:` shortcodes are shown as emoji in the live editor and in the Markdown preview.
+- **Slash menu** (#20): type `/` at the start of a line to insert headings, lists, a to-do list, quote, code block, table, divider, table of contents, file link, diagram, math block or callout. Keep typing to filter.
+- **Mermaid diagrams** (#17): ` ```mermaid ` blocks are drawn as diagrams in the live editor (click one to edit the code, with a live preview) and in the Markdown preview. The renderer is a separate file that loads only when a note has a diagram.
+- **Math** (#18): `$inline$` and `$$display$$` LaTeX is rendered (MathML via KaTeX) in the live editor and in the Markdown preview.
+- **Tables align automatically** (#16): on save, and in the live editor when the cursor leaves a table. New setting `diamond.tables.autoFormat`.
+
+### Side bar
+
+- **Table of Contents** view (#21): the headings of the open note as an outline; click one to jump to it.
+
+### Marketplace
+
+- New display name "Diamond: Markdown Documentation - live editor" with the keywords requested in #14.
+
 ## 1.0.2
 
 - Marketplace and GitHub listing now position Diamond as a knowledge manager and a knowledge layer for project docs: new display name "Diamond: Knowledge Manager for Markdown Notes - Wikilinks & Graph", new description, keywords and README introduction. The extension ID is unchanged.
