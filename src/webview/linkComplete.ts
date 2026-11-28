@@ -7,6 +7,8 @@ import { EditorView } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import { FileEntry, rankFiles, wikiContext } from '../shared/wikiComplete';
 import { emojiOption, emojiSource } from './emojiPicker';
+import { slashBadge, slashSource } from './slashMenu';
+import { slashContext } from '../shared/slash';
 
 type Post = (msg: unknown) => void;
 let post: Post = () => {};
@@ -162,7 +164,7 @@ const openOnLink = EditorView.updateListener.of(u => {
   if (!state.selection.main.empty || completionStatus(state) !== null) { return; }
   const line = state.doc.lineAt(head);
   const before = state.sliceDoc(line.from, head);
-  if (!wikiContext(before) && !/(^|[^\w:]):[\w+-]{2,}$/.test(before)) { return; }
+  if (!wikiContext(before) && !/(^|[^\w:]):[\w+-]{2,}$/.test(before) && !slashContext(before)) { return; }
   setTimeout(() => { if (u.view.state.selection.main.head === head) { startCompletion(u.view); } }, 0);
 });
 
@@ -170,9 +172,9 @@ export function linkCompletion(postMessage: Post): Extension {
   post = postMessage;
   return [
     autocompletion({
-      override: [source, emojiSource],
+      override: [source, emojiSource, slashSource],
       icons: false,
-      addToOptions: [{ render: emojiOption, position: 15 }],
+      addToOptions: [{ render: c => emojiOption(c) ?? slashBadge(c), position: 15 }],
       closeOnBlur: true,
       maxRenderedOptions: 60,
       tooltipClass: () => 'cm-d-complete',

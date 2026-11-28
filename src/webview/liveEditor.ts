@@ -22,6 +22,7 @@ import { EXTERNAL, IMAGE, splitWikiTarget } from '../parser';
 import { Emoji, Highlight, Tag, WikiLink } from './markdownExtensions';
 import { emojiForName } from '../shared/emoji';
 import { createToolbar } from './toolbar';
+import { setSlashHost } from './slashMenu';
 
 declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
 const vscode = acquireVsCodeApi();
@@ -736,6 +737,7 @@ function createEditor(text: string, settings: { toolbar?: boolean; minimap?: unk
   body.classList.toggle('readable', settings.readableLineLength !== false);
   body.style.setProperty('--diamond-font-size', settings.fontSize ? settings.fontSize + 'px' : null);
   body.style.setProperty('--diamond-font', settings.fontFamily || null);
+  setSlashHost({ format: handleFormat, command: id => vscode.postMessage({ type: 'command', id }) });
   toolbar?.element.remove();
   toolbar = settings.toolbar === false ? undefined : createToolbar({
     format: handleFormat,

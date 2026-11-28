@@ -220,3 +220,4 @@ body.readable #toolbar { padding-left: max(12px, calc((100% - 820px) / 2 + 36px)
 .emoji-cell { width: 34px; height: 32px; font-size: 20px; line-height: 32px; }
 .emoji-none { padding: 12px 4px; color: var(--vscode-descriptionForeground); }
 .emoji-status { height: 18px; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--vscode-descriptionForeground); }
+.cm-d-complete .cm-d-slash-badge { flex: none; width: 2.2em; text-align: center; opacity: .85; font-weight: 600; }
