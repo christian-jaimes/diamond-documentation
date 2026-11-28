@@ -19,7 +19,8 @@ import * as fmt from '../shared/format';
 import * as md from '../shared/mdTools';
 import { countWords, readableText } from '../shared/stats';
 import { EXTERNAL, IMAGE, splitWikiTarget } from '../parser';
-import { Highlight, Tag, WikiLink } from './markdownExtensions';
+import { Emoji, Highlight, Tag, WikiLink } from './markdownExtensions';
+import { emojiForName } from '../shared/emoji';
 import { createToolbar } from './toolbar';
 
 declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
@@ -30,7 +31,7 @@ const vscode = acquireVsCodeApi();
 // keeps the list-continuation commands working with this parser.
 const markdownSupport = new LanguageSupport(new Language(
   markdownLanguage.data,
-  (markdownLanguage.parser as MarkdownParser).configure([Highlight, WikiLink, Tag]),
+  (markdownLanguage.parser as MarkdownParser).configure([Highlight, WikiLink, Tag, Emoji]),
   [], 'markdown',
 ));
 
@@ -138,6 +139,13 @@ class ImageWidget extends WidgetType {
     this.images.forEach(i => row.appendChild(imageElement(i)));
     return row;
   }
+}
+
+/** `:smile:` shown as the emoji itself (the shortcode appears again on the line being edited). */
+class EmojiWidget extends WidgetType {
+  constructor(readonly emoji: string, readonly code: string) { super(); }
+  eq(o: EmojiWidget) { return o.emoji === this.emoji; }
+  toDOM() { const s = span('cm-d-emoji', this.emoji); s.title = this.code; return s; }
 }
 
 class CodeInfoWidget extends WidgetType {
@@ -409,6 +417,12 @@ function buildInline(view: EditorView, active: Set<number>): DecorationSet {
               }
               p = l.to + 1;
             }
+            return false;
+          }
+          case 'Emoji': {
+            const code = doc.sliceString(node.from, node.to);
+            const emoji = emojiForName(code.slice(1, -1));
+            if (!act && emoji) { replaceWith(new EmojiWidget(emoji, code), node.from, node.to); }
             return false;
           }
           case 'Link': linkDecorations(node, act); return false;

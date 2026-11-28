@@ -72,6 +72,15 @@ assert.strictEqual(mm.minimapRatio('fit', 1, 20, 800, 2000), 0.1);
   assert.strictEqual(mm.scrollForSliderTop(5000, g, 800), 19200);
 }
 
+// Emoji shortcodes
+const em = require('../out/shared/emoji');
+assert.strictEqual(em.emojiForName('smile'), '😄');
+assert.strictEqual(em.emojiForName('nope_not_real'), undefined);
+assert.strictEqual(em.replaceShortcodes('hi :rocket: at 12:30:45 and :nope: a:smile:b'), 'hi 🚀 at 12:30:45 and :nope: a:smile:b');
+assert.strictEqual(em.searchEmoji('rocket')[0].emoji, '🚀');
+assert.ok(em.searchEmoji('happy').length > 3);
+assert.strictEqual(em.searchEmoji('zzzzqq').length, 0);
+
 // Graph node labels
 const nl = require('../out/shared/nodeLabel');
 assert.strictEqual(nl.nodeLabel('title', { path: 'guides/setup.md', isMarkdown: true, heading: 'Setting up' }), 'Setting up');

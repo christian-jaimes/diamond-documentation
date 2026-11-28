@@ -193,3 +193,30 @@ body.readable #toolbar { padding-left: max(12px, calc((100% - 820px) / 2 + 36px)
 .cm-d-minimap-active .cm-d-minimap-slider { background: var(--vscode-minimapSlider-activeBackground, rgba(191, 191, 191, 0.2)); }
 .cm-scroller.cm-d-no-scrollbar { scrollbar-width: none; }
 .cm-scroller.cm-d-no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Emoji: rendered shortcodes, autocomplete entries and the toolbar picker (see src/webview/emojiPicker.ts) */
+.cm-d-emoji { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.cm-d-complete .cm-d-emoji-opt { flex: none; width: 1.4em; text-align: center; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.emoji-picker {
+  position: fixed; z-index: 1000; width: 328px; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px;
+  background: var(--vscode-editorWidget-background); color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-editorWidget-border, transparent); border-radius: 4px;
+  box-shadow: 0 0 8px 2px var(--vscode-widget-shadow, rgba(0, 0, 0, .36)); font: 13px/1.4 var(--vscode-font-family, sans-serif);
+}
+.emoji-search {
+  width: 100%; box-sizing: border-box; height: 26px; padding: 0 6px; margin-bottom: 6px; font: inherit;
+  background: var(--vscode-input-background); color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent); border-radius: 2px; outline: 0;
+}
+.emoji-search:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.emoji-search::placeholder { color: var(--vscode-input-placeholderForeground); }
+.emoji-tabs { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.emoji-tab, .emoji-cell { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 4px; color: inherit; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.emoji-tab { width: 28px; height: 26px; font-size: 15px; opacity: .75; }
+.emoji-tab:hover, .emoji-cell:hover, .emoji-cell:focus-visible { background: var(--vscode-toolbar-hoverBackground, rgba(127, 127, 127, .25)); opacity: 1; outline: 0; }
+.emoji-grid { overflow-y: auto; height: 240px; min-height: 80px; flex: 1; position: relative; }
+.emoji-heading { position: sticky; top: 0; padding: 2px 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--vscode-descriptionForeground); background: var(--vscode-editorWidget-background); }
+.emoji-row { display: flex; flex-wrap: wrap; }
+.emoji-cell { width: 34px; height: 32px; font-size: 20px; line-height: 32px; }
+.emoji-none { padding: 12px 4px; color: var(--vscode-descriptionForeground); }
+.emoji-status { height: 18px; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--vscode-descriptionForeground); }

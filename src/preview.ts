@@ -4,12 +4,13 @@ import * as fs from 'fs';
 import type MarkdownIt from 'markdown-it';
 import { LinkIndex, isMarkdown } from './linkIndex';
 import { IMAGE, splitWikiTarget, slugify } from './parser';
+import { replaceShortcodes } from './shared/emoji';
 
 const MAX_EMBED_DEPTH = 2;
 
 /**
  * markdown-it plugin for VS Code's built-in preview:
- *   [[wikilinks]]  ![[embeds]]  ==highlight==  - [ ] task checkboxes
+ *   [[wikilinks]]  ![[embeds]]  ==highlight==  :emoji:  - [ ] task checkboxes
  */
 export function diamondMarkdownIt(md: MarkdownIt, index: LinkIndex): MarkdownIt {
   let embedDepth = 0;
@@ -100,6 +101,16 @@ export function diamondMarkdownIt(md: MarkdownIt, index: LinkIndex): MarkdownIt 
       box.content = `<input type="checkbox" class="diamond-task" disabled${m[1] !== ' ' ? ' checked' : ''}> `;
       t.children.unshift(box);
       tokens[i - 2].attrJoin('class', 'diamond-task-item' + (m[1] !== ' ' ? ' done' : ''));
+    }
+  });
+
+  // :smile: emoji shortcodes (text outside code only)
+  md.core.ruler.after('inline', 'diamond_emoji', (state) => {
+    for (const block of state.tokens) {
+      if (block.type !== 'inline' || !block.children) { continue; }
+      for (const t of block.children) {
+        if (t.type === 'text' && t.content.includes(':')) { t.content = replaceShortcodes(t.content); }
+      }
     }
   });
 
