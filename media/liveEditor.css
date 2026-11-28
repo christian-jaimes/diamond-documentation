@@ -193,3 +193,12 @@ body.readable #toolbar { padding-left: max(12px, calc((100% - 820px) / 2 + 36px)
 .cm-d-minimap-active .cm-d-minimap-slider { background: var(--vscode-minimapSlider-activeBackground, rgba(191, 191, 191, 0.2)); }
 .cm-scroller.cm-d-no-scrollbar { scrollbar-width: none; }
 .cm-scroller.cm-d-no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Diagrams (```mermaid): rendered when the cursor is elsewhere, previewed below the code while editing */
+.cm-d-diagram { display: flex; justify-content: center; padding: 12px 48px; margin: 4px 0; overflow-x: auto; }
+.cm-d-diagram svg { max-width: 100%; height: auto; }
+.cm-d-diagram:not(.cm-d-diagram-preview) { cursor: pointer; border-radius: 4px; }
+.cm-d-diagram:not(.cm-d-diagram-preview):hover { background: var(--vscode-toolbar-hoverBackground, rgba(127, 127, 127, .12)); }
+.cm-d-diagram-preview { border-top: 1px dashed var(--vscode-editorWidget-border, rgba(127, 127, 127, .4)); }
+.cm-d-diagram-loading, .cm-d-diagram-error { justify-content: flex-start; color: var(--vscode-descriptionForeground); font-size: 13px; }
+.cm-d-diagram-error { color: var(--vscode-errorForeground, #f14c4c); font-family: var(--vscode-editor-font-family, monospace); white-space: pre-wrap; }

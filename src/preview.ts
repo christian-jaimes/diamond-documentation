@@ -86,6 +86,15 @@ export function diamondMarkdownIt(md: MarkdownIt, index: LinkIndex): MarkdownIt 
     return true;
   });
 
+  // ```mermaid blocks become diagrams (drawn by dist/mermaid.js, a preview script)
+  const fence = md.renderer.rules.fence;
+  md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+    const token = tokens[idx];
+    if (token.info.trim().split(/\s+/)[0].toLowerCase() === 'mermaid') { return `<pre class="mermaid">${md.utils.escapeHtml(token.content)}</pre>
+`; }
+    return fence ? fence(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
+  };
+
   // - [ ] / - [x] task list items
   md.core.ruler.after('inline', 'diamond_tasks', (state) => {
     const tokens = state.tokens;
