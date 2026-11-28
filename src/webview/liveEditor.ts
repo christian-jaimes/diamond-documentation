@@ -19,7 +19,8 @@ import * as fmt from '../shared/format';
 import * as md from '../shared/mdTools';
 import { countWords, readableText } from '../shared/stats';
 import { EXTERNAL, IMAGE, splitWikiTarget } from '../parser';
-import { Highlight, Tag, WikiLink } from './markdownExtensions';
+import { Highlight, InlineMath, Tag, WikiLink } from './markdownExtensions';
+import { renderMath } from '../shared/math';
 import { createToolbar } from './toolbar';
 
 declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
@@ -30,7 +31,7 @@ const vscode = acquireVsCodeApi();
 // keeps the list-continuation commands working with this parser.
 const markdownSupport = new LanguageSupport(new Language(
   markdownLanguage.data,
-  (markdownLanguage.parser as MarkdownParser).configure([Highlight, WikiLink, Tag]),
+  (markdownLanguage.parser as MarkdownParser).configure([Highlight, WikiLink, Tag, InlineMath]),
   [], 'markdown',
 ));
 
@@ -137,6 +138,20 @@ class ImageWidget extends WidgetType {
     if (this.align) { row.style.textAlign = this.align; }
     this.images.forEach(i => row.appendChild(imageElement(i)));
     return row;
+  }
+}
+
+/** Inline `$...$` math drawn as MathML. */
+class MathWidget extends WidgetType {
+  constructor(readonly tex: string, readonly display = false) { super(); }
+  eq(o: MathWidget) { return o.tex === this.tex && o.display === this.display; }
+  toDOM() {
+    const r = renderMath(this.tex, this.display);
+    const el = document.createElement(this.display ? 'div' : 'span');
+    el.className = this.display ? 'cm-d-math cm-d-math-block' : 'cm-d-math';
+    if (r.html) { el.innerHTML = r.html; }
+    else { el.classList.add('cm-d-math-error'); el.textContent = this.tex; el.title = r.error ?? 'Invalid math'; }
+    return el;
   }
 }
 
@@ -411,6 +426,10 @@ function buildInline(view: EditorView, active: Set<number>): DecorationSet {
             }
             return false;
           }
+          case 'InlineMath': {
+            if (!act) { replaceWith(new MathWidget(doc.sliceString(node.from + 1, node.to - 1)), node.from, node.to); }
+            return false;
+          }
           case 'Link': linkDecorations(node, act); return false;
           case 'Image': if (!act) { imageDecoration(node); } return false;
           case 'HTMLBlock': htmlBlock(node); return false;
@@ -604,6 +623,58 @@ const diagramField = StateField.define<{ ranges: Diagram[]; deco: DecorationSet;
     if (!tr.docChanged && !treeChanged && !tr.selection && !tr.effects.some(e => e.is(focusEffect))) { return value; }
     const ranges = tr.docChanged || treeChanged ? diagramRanges(tr.state) : value.ranges;
     return { ranges, deco: diagramDecorations(tr.state, ranges), key: '' };
+  },
+  provide: f => EditorView.decorations.from(f, v => v.deco),
+});
+
+// ------------------------------------------------------------------ display math ($$ ... $$ blocks)
+interface MathBlock { from: number; to: number; tex: string; }
+
+function mathBlocks(state: EditorState): MathBlock[] {
+  const out: MathBlock[] = [];
+  const doc = state.doc;
+  let fence = false;
+  for (let n = 1; n <= doc.lines; n++) {
+    const line = doc.line(n);
+    if (/^\s*(```|~~~)/.test(line.text)) { fence = !fence; continue; }
+    if (fence) { continue; }
+    const text = line.text.trim();
+    if (!text.startsWith('$$')) { continue; }
+    // $$ x $$ on one line
+    const single = /^\$\$(.+?)\$\$$/.exec(text);
+    if (single) { out.push({ from: line.from, to: line.to, tex: single[1] }); continue; }
+    if (text !== '$$') { continue; }
+    for (let m = n + 1; m <= doc.lines; m++) {
+      const close = doc.line(m);
+      if (close.text.trim() === '$$') {
+        out.push({ from: line.from, to: close.to, tex: doc.sliceString(line.to + 1, Math.max(line.to + 1, close.from - 1)) });
+        n = m;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+function mathDecorations(state: EditorState, blocks: MathBlock[]): DecorationSet {
+  const focused = state.field(focusField);
+  const out: Range<Decoration>[] = [];
+  for (const b of blocks) {
+    if (!b.tex.trim()) { continue; }
+    const editing = focused && state.selection.ranges.some(r => r.from <= b.to && r.to >= b.from);
+    out.push(editing
+      ? Decoration.widget({ widget: new MathWidget(b.tex, true), block: true, side: 1 }).range(b.to)
+      : Decoration.replace({ widget: new MathWidget(b.tex, true), block: true }).range(b.from, b.to));
+  }
+  return Decoration.set(out, true);
+}
+
+const mathField = StateField.define<{ blocks: MathBlock[]; deco: DecorationSet }>({
+  create(state) { const blocks = mathBlocks(state); return { blocks, deco: mathDecorations(state, blocks) }; },
+  update(value, tr) {
+    if (!tr.docChanged && !tr.selection && !tr.effects.some(e => e.is(focusEffect))) { return value; }
+    const blocks = tr.docChanged ? mathBlocks(tr.state) : value.blocks;
+    return { blocks, deco: mathDecorations(tr.state, blocks) };
   },
   provide: f => EditorView.decorations.from(f, v => v.deco),
 });
@@ -861,6 +932,7 @@ function createEditor(text: string, settings: { toolbar?: boolean; minimap?: unk
     inlinePlugin,
     tableField,
     diagramField,
+    mathField,
     events,
     syncOut,
     autoRenumber,

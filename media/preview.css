@@ -21,3 +21,9 @@ a.diamond-unresolved { opacity: 0.6; border-bottom-style: dashed; }
 /* Mermaid diagrams (see dist/mermaid.js) */
 pre.mermaid { background: none; text-align: center; }
 pre.mermaid.diamond-mermaid-error { text-align: left; color: var(--vscode-errorForeground, #f14c4c); }
+
+/* Math ($...$ and $$...$$), drawn as MathML */
+.diamond-math-block { text-align: center; overflow-x: auto; }
+.diamond-math-block math { font-size: 1.25em; }
+math { font-size: 1.1em; }
+.diamond-math-error { color: var(--vscode-errorForeground, #f14c4c); }

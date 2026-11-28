@@ -72,6 +72,14 @@ assert.strictEqual(mm.minimapRatio('fit', 1, 20, 800, 2000), 0.1);
   assert.strictEqual(mm.scrollForSliderTop(5000, g, 800), 19200);
 }
 
+// Math
+const math = require('../out/shared/math');
+assert.match(math.renderMath('E = mc^2', false).html, /<math/);
+assert.ok(math.renderMath('\\frac{', false).error);
+assert.strictEqual(math.INLINE_MATH.exec('$E = mc^2$ rest')[1], 'E = mc^2');
+assert.strictEqual(math.INLINE_MATH.exec('$5 and $6'), null); // prices are not math
+assert.strictEqual(math.INLINE_MATH.exec('$ spaced $'), null);
+
 // Graph node labels
 const nl = require('../out/shared/nodeLabel');
 assert.strictEqual(nl.nodeLabel('title', { path: 'guides/setup.md', isMarkdown: true, heading: 'Setting up' }), 'Setting up');
@@ -103,6 +111,10 @@ const md = diamondMarkdownIt(require('markdown-it')(), index);
 const html = md.render('[[Setup Guide#Install|install]] ==hot== [[Missing]] ![[logo.png|120]]\n\n- [x] done\n- [ ] todo', { currentDocument: fakeUri('/v/notes/a.md') });
 assert.match(html, /href="..\/docs\/Setup%20Guide.md#install"[^>]*>install<\/a>/);
 assert.match(html, /<mark>hot<\/mark>/);
+const mhtml = md.render('Inline $x^2$ and\n\n$$\n\\frac{1}{2}\n$$\n\n```mermaid\ngraph LR; A-->B\n```\n', { currentDocument: fakeUri('/v/notes/a.md') });
+assert.match(mhtml, /<math[^>]*>[\s\S]*<\/math>/);
+assert.match(mhtml, /<div class="diamond-math-block"><span class="katex"><math[^>]*display="block"/);
+assert.match(mhtml, /<pre class="mermaid">graph LR; A--&gt;B\n<\/pre>/);
 assert.match(html, /diamond-unresolved" href="Missing.md"/);
 assert.match(html, /<img class="diamond-embed-img" src="..\/img\/logo.png" alt="logo.png" width="120">/);
 assert.match(html, /class="diamond-task-item done"><input type="checkbox" class="diamond-task" disabled checked> done/);
