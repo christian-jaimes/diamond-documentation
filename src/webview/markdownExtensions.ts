@@ -2,6 +2,7 @@
 //   ==highlight==   [[wikilinks]]   ![[embeds]]   #tags
 import type { MarkdownConfig } from '@lezer/markdown';
 import { tags as t } from '@lezer/highlight';
+import { INLINE_MATH } from '../shared/math';
 
 const HighlightDelim = { resolve: 'Highlight', mark: 'HighlightMark' };
 const isSpace = (s: string) => s === '' || /\s/.test(s);
@@ -57,5 +58,19 @@ export const Tag: MarkdownConfig = {
       const m = /^#[\p{L}\p{N}_\-/]*[\p{L}_\-/][\p{L}\p{N}_\-/]*/u.exec(cx.slice(pos, cx.end));
       return m ? cx.addElement(cx.elt('Tag', pos, pos + m[0].length)) : -1;
     },
+  }],
+};
+
+/** `$x^2$` inline math (the LaTeX is drawn by the live editor). */
+export const InlineMath: MarkdownConfig = {
+  defineNodes: [{ name: 'InlineMath' }],
+  parseInline: [{
+    name: 'InlineMath',
+    parse(cx, next, pos) {
+      if (next !== 36 /* $ */ || (pos > cx.offset && cx.char(pos - 1) === 92 /* \ */)) { return -1; }
+      const m = INLINE_MATH.exec(cx.slice(pos, cx.end));
+      return m ? cx.addElement(cx.elt('InlineMath', pos, pos + m[0].length)) : -1;
+    },
+    before: 'Escape',
   }],
 };

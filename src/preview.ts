@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import type MarkdownIt from 'markdown-it';
 import { LinkIndex, isMarkdown } from './linkIndex';
 import { IMAGE, splitWikiTarget, slugify } from './parser';
+import { INLINE_MATH, renderMath } from './shared/math';
 
 const MAX_EMBED_DEPTH = 2;
 
@@ -94,6 +95,47 @@ export function diamondMarkdownIt(md: MarkdownIt, index: LinkIndex): MarkdownIt 
 `; }
     return fence ? fence(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
   };
+
+  // $inline$ and $$display$$ math (rendered to MathML)
+  const mathHtml = (tex: string, display: boolean) => {
+    const r = renderMath(tex, display);
+    return r.html ?? `<code class="diamond-math-error" title="${md.utils.escapeHtml(r.error ?? 'Invalid math')}">${md.utils.escapeHtml(tex)}</code>`;
+  };
+  md.inline.ruler.before('escape', 'diamond_math', (state, silent) => {
+    if (state.src.charCodeAt(state.pos) !== 0x24) { return false; }
+    const m = INLINE_MATH.exec(state.src.slice(state.pos));
+    if (!m) { return false; }
+    if (!silent) { state.push('diamond_math', '', 0).content = m[1]; }
+    state.pos += m[0].length;
+    return true;
+  });
+  md.renderer.rules.diamond_math = (tokens, idx) => mathHtml(tokens[idx].content, false);
+  md.block.ruler.before('fence', 'diamond_math_block', (state, startLine, endLine, silent) => {
+    const start = state.bMarks[startLine] + state.tShift[startLine];
+    const first = state.src.slice(start, state.eMarks[startLine]).trim();
+    if (!first.startsWith('$$')) { return false; }
+    let content: string;
+    let last = startLine;
+    const single = /^\$\$(.+)\$\$$/.exec(first);
+    if (single) { content = single[1]; }
+    else if (first === '$$') {
+      const lines: string[] = [];
+      for (last = startLine + 1; last < endLine; last++) {
+        const l = state.src.slice(state.bMarks[last] + state.tShift[last], state.eMarks[last]);
+        if (l.trim() === '$$') { break; }
+        lines.push(l);
+      }
+      if (last >= endLine) { return false; }
+      content = lines.join('\n');
+    } else { return false; }
+    if (silent) { return true; }
+    const token = state.push('diamond_math_block', '', 0);
+    token.content = content;
+    token.map = [startLine, last + 1];
+    state.line = last + 1;
+    return true;
+  });
+  md.renderer.rules.diamond_math_block = (tokens, idx) => `<div class="diamond-math-block">${mathHtml(tokens[idx].content, true)}</div>\n`;
 
   // - [ ] / - [x] task list items
   md.core.ruler.after('inline', 'diamond_tasks', (state) => {

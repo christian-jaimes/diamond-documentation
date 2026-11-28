@@ -202,3 +202,9 @@ body.readable #toolbar { padding-left: max(12px, calc((100% - 820px) / 2 + 36px)
 .cm-d-diagram-preview { border-top: 1px dashed var(--vscode-editorWidget-border, rgba(127, 127, 127, .4)); }
 .cm-d-diagram-loading, .cm-d-diagram-error { justify-content: flex-start; color: var(--vscode-descriptionForeground); font-size: 13px; }
 .cm-d-diagram-error { color: var(--vscode-errorForeground, #f14c4c); font-family: var(--vscode-editor-font-family, monospace); white-space: pre-wrap; }
+
+/* Math ($...$ and $$...$$), drawn as MathML */
+.cm-d-math math { font-size: 1.1em; }
+.cm-d-math-block { display: flex; justify-content: center; padding: 8px 48px; overflow-x: auto; }
+.cm-d-math-block math { font-size: 1.25em; }
+.cm-d-math-error { color: var(--vscode-errorForeground, #f14c4c); font-family: var(--vscode-editor-font-family, monospace); text-decoration: underline wavy; }
