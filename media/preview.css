@@ -17,3 +17,7 @@ a.diamond-unresolved { opacity: 0.6; border-bottom-style: dashed; }
 }
 .diamond-embed-title { font-size: 0.85em; opacity: 0.7; margin-bottom: 0.3em; }
 .diamond-embed-img { max-width: 100%; }
+
+/* Mermaid diagrams (see dist/mermaid.js) */
+pre.mermaid { background: none; text-align: center; }
+pre.mermaid.diamond-mermaid-error { text-align: left; color: var(--vscode-errorForeground, #f14c4c); }

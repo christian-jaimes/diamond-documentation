@@ -507,6 +507,107 @@ const tableField = StateField.define<Tables>({
   provide: f => EditorView.decorations.from(f, v => v.deco),
 });
 
+// ------------------------------------------------------------------ diagrams (```mermaid)
+interface DiamondMermaid { render(code: string): Promise<string>; }
+let mermaidLoader: Promise<DiamondMermaid> | undefined;
+const diagramCache = new Map<string, { svg?: string; error?: string }>();
+
+/** Loads dist/mermaid.js the first time a note has a diagram. */
+function loadMermaid(): Promise<DiamondMermaid> {
+  if (!mermaidLoader) {
+    mermaidLoader = new Promise((resolve, reject) => {
+      const api = (window as unknown as { diamondMermaid?: DiamondMermaid }).diamondMermaid;
+      if (api) { resolve(api); return; }
+      const s = document.createElement('script');
+      const own = document.querySelector<HTMLScriptElement>('script[nonce]');
+      s.nonce = own?.nonce || own?.getAttribute('nonce') || '';
+      s.src = document.body.dataset.mermaid ?? '../dist/mermaid.js';
+      s.onload = () => resolve((window as unknown as { diamondMermaid: DiamondMermaid }).diamondMermaid);
+      s.onerror = () => { mermaidLoader = undefined; reject(new Error('Could not load the diagram renderer')); };
+      document.head.appendChild(s);
+    });
+  }
+  return mermaidLoader;
+}
+
+const themeKey = () => document.body.className.includes('vscode-light') ? 'light' : 'dark';
+
+class DiagramWidget extends WidgetType {
+  constructor(readonly code: string, readonly from: number, readonly editing: boolean) { super(); }
+  eq(o: DiagramWidget) { return o.code === this.code && o.from === this.from && o.editing === this.editing; }
+  get estimatedHeight() { return 120; }
+  toDOM(view: EditorView) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cm-d-diagram' + (this.editing ? ' cm-d-diagram-preview' : '');
+    const key = themeKey() + '|' + this.code;
+    const show = (r: { svg?: string; error?: string }) => {
+      if (r.svg) { wrap.innerHTML = r.svg; wrap.classList.remove('cm-d-diagram-error'); }
+      else { wrap.classList.add('cm-d-diagram-error'); wrap.textContent = r.error ?? 'Could not draw the diagram'; }
+      view.requestMeasure();
+    };
+    const cached = diagramCache.get(key);
+    if (cached) { show(cached); }
+    else {
+      wrap.classList.add('cm-d-diagram-loading');
+      wrap.textContent = 'Drawing diagram…';
+      loadMermaid().then(m => m.render(this.code))
+        .then(svg => ({ svg }), (e: Error) => ({ error: String(e?.message ?? e).split('\n')[0] }))
+        .then(r => { diagramCache.set(key, r); wrap.classList.remove('cm-d-diagram-loading'); show(r); });
+    }
+    if (!this.editing) {
+      wrap.title = 'Click to edit the diagram';
+      wrap.addEventListener('mousedown', e => { e.preventDefault(); view.dispatch({ selection: { anchor: this.from } }); view.focus(); });
+    }
+    return wrap;
+  }
+  ignoreEvent() { return !this.editing ? true : false; }
+}
+
+interface Diagram { from: number; to: number; code: string; }
+
+function diagramRanges(state: EditorState): Diagram[] {
+  const out: Diagram[] = [];
+  syntaxTree(state).iterate({
+    enter: ({ name, from, to, node }) => {
+      if (name === 'FencedCode') {
+        const info = node.getChild('CodeInfo');
+        if (info && state.sliceDoc(info.from, info.to).trim().toLowerCase() === 'mermaid') {
+          const text = node.getChild('CodeText');
+          const code = text ? state.sliceDoc(text.from, text.to) : '';
+          out.push({ from: state.doc.lineAt(from).from, to: state.doc.lineAt(to).to, code });
+        }
+        return false;
+      }
+      return name === 'Document' || name === 'Blockquote' || name === 'ListItem' || name.endsWith('List');
+    },
+  });
+  return out;
+}
+
+function diagramDecorations(state: EditorState, ranges: Diagram[]): DecorationSet {
+  const focused = state.field(focusField);
+  const out: Range<Decoration>[] = [];
+  for (const d of ranges) {
+    if (!d.code.trim()) { continue; }
+    const editing = focused && state.selection.ranges.some(r => r.from <= d.to && r.to >= d.from);
+    out.push(editing
+      ? Decoration.widget({ widget: new DiagramWidget(d.code, d.from, true), block: true, side: 1 }).range(d.to)
+      : Decoration.replace({ widget: new DiagramWidget(d.code, d.from, false), block: true }).range(d.from, d.to));
+  }
+  return Decoration.set(out, true);
+}
+
+const diagramField = StateField.define<{ ranges: Diagram[]; deco: DecorationSet; key: string }>({
+  create(state) { const ranges = diagramRanges(state); return { ranges, deco: diagramDecorations(state, ranges), key: '' }; },
+  update(value, tr) {
+    const treeChanged = syntaxTree(tr.startState) !== syntaxTree(tr.state);
+    if (!tr.docChanged && !treeChanged && !tr.selection && !tr.effects.some(e => e.is(focusEffect))) { return value; }
+    const ranges = tr.docChanged || treeChanged ? diagramRanges(tr.state) : value.ranges;
+    return { ranges, deco: diagramDecorations(tr.state, ranges), key: '' };
+  },
+  provide: f => EditorView.decorations.from(f, v => v.deco),
+});
+
 // ------------------------------------------------------------------ theme
 const highlight = HighlightStyle.define([
   { tag: t.monospace, fontFamily: 'var(--vscode-editor-font-family)' },
@@ -759,6 +860,7 @@ function createEditor(text: string, settings: { toolbar?: boolean; minimap?: unk
     focusField,
     inlinePlugin,
     tableField,
+    diagramField,
     events,
     syncOut,
     autoRenumber,

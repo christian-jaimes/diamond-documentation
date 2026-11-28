@@ -384,6 +384,9 @@
       ]
     },
     "markdown.markdownItPlugins": true,
+    "markdown.previewScripts": [
+      "./dist/mermaid.js"
+    ],
     "markdown.previewStyles": [
       "./media/preview.css"
     ],
@@ -522,6 +525,7 @@
     "@vscode/vsce": "^4.0.0",
     "esbuild": "^0.24.2",
     "markdown-it": "^14.1.0",
+    "mermaid": "^12.4.0",
     "sharp": "^0.33.5",
     "typescript": "^5.4.0"
   },
