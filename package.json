@@ -55,6 +55,12 @@
     "workspaceContains:**/*.md"
   ],
   "contributes": {
+    "languages": [
+      {
+        "id": "markdown",
+        "configuration": "./language-configuration.json"
+      }
+    ],
     "customEditors": [
       {
         "viewType": "diamond.liveEditor",

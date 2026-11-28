@@ -560,6 +560,19 @@ function clipboardAction(view: EditorView, action: 'copy' | 'cut' | 'paste') {
   }
 }
 
+const WRAP_PAIRS: Record<string, string> = { '(': ')', '[': ']', '{': '}', '"': '"' };
+
+/** Typing an opening bracket over a selection surrounds it instead of replacing it. */
+const wrapSelectionInput = EditorView.inputHandler.of((view, _from, _to, text) => {
+  const close = WRAP_PAIRS[text];
+  if (!close || view.state.selection.ranges.every(r => r.empty)) { return false; }
+  view.dispatch(view.state.changeByRange(r => r.empty
+    ? { changes: { from: r.from, insert: text }, range: EditorSelection.cursor(r.from + text.length) }
+    : { changes: [{ from: r.from, insert: text }, { from: r.to, insert: close }], range: EditorSelection.range(r.from + text.length, r.to + text.length) }),
+  { userEvent: 'input.type', scrollIntoView: true });
+  return true;
+});
+
 function pasteText(view: EditorView, text: string) {
   text = text.replace(/\r\n?/g, '\n');
   // A URL pasted over selected text becomes a link.
@@ -745,6 +758,8 @@ function createEditor(text: string, settings: { toolbar?: boolean; minimap?: unk
       EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['(', '[', '{', '"'] } }]),
       keymap.of(closeBracketsKeymap),
     ]),
+    // With auto-closing off, an opening bracket typed over a selection still wraps it (never replaces it).
+    ...(settings.autoCloseBrackets === false ? [wrapSelectionInput] : []),
     linkCompletion(msg => vscode.postMessage(msg)),
     diagnosticsSupport(msg => vscode.postMessage(msg)),
     minimapSupport(settings.minimap),
