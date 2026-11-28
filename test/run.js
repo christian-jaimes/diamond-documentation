@@ -130,6 +130,11 @@ assert.strictEqual(apply('x', r), '```sql\nx\n```');
 r = fmt.formatTable('|a|bb|\n|-|-|\n|ccc|d|', 0);
 assert.strictEqual(apply('|a|bb|\n|-|-|\n|ccc|d|', r), '| a   | bb  |\n| --- | --- |\n| ccc | d   |');
 
+const mdt = require('../out/shared/mdTools');
+r = mdt.formatAllTables('x\n\n|a|bb|\n|-|-|\n|ccc|d|\n\n```\n|no|\n|-|\n```\n\n|p|q|\n| --- | --- |\n| 1 | 2 |\n\n| aligned | x |\n| --- | --- |\n');
+assert.strictEqual(r.changes.length, 3);
+assert.strictEqual(mdt.formatAllTables('| a   | b   |\n| --- | --- |\n| 1   | 2   |\n'), undefined);
+
 // Graph colour config
 const colors = require('../out/shared/colors');
 const cfg = colors.parseColorConfig(fs.readFileSync(path.join(__dirname, '../sample-docs/.diamond/graph.yml'), 'utf8'));

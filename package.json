@@ -488,6 +488,11 @@
           "default": "",
           "description": "Font family of the live editor (empty = VS Code UI font)."
         },
+        "diamond.tables.autoFormat": {
+          "type": "boolean",
+          "default": true,
+          "description": "Align the columns of Markdown tables when the note is saved, and in the live editor when the cursor leaves a table."
+        },
         "diamond.toc.updateOnSave": {
           "type": "boolean",
           "default": true,

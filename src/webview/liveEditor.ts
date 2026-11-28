@@ -569,6 +569,38 @@ function pasteText(view: EditorView, text: string) {
   view.focus();
 }
 
+const isTableLine = (s: string) => /^\s*\|.*\|\s*$/.test(s);
+
+/** Aligns a table's columns as soon as the cursor leaves it (typing keeps the table you are editing untouched). */
+const autoFormatTables = EditorView.updateListener.of(u => {
+  if (!u.selectionSet && !u.docChanged) { return; }
+  if (u.transactions.some(tr => tr.annotation(External) || tr.isUserEvent('input.format'))) { return; }
+  const before = u.startState, after = u.state;
+  const prev = u.changes.mapPos(before.selection.main.head);
+  const prevLine = after.doc.lineAt(Math.min(prev, after.doc.length));
+  if (!isTableLine(prevLine.text)) { return; }
+  const now = after.doc.lineAt(after.selection.main.head);
+  // Still inside the same table (its lines are contiguous table rows): nothing to do yet.
+  if (isTableLine(now.text)) {
+    const [a, b] = now.number < prevLine.number ? [now.number, prevLine.number] : [prevLine.number, now.number];
+    let same = true;
+    for (let n = a; n <= b; n++) { if (!isTableLine(after.doc.line(n).text)) { same = false; break; } }
+    if (same) { return; }
+  }
+  const r = md.formatAllTables(after.doc.toString());
+  if (!r) { return; }
+  const tableChange = r.changes.find(c => c.from <= prevLine.to && c.to >= prevLine.from);
+  if (!tableChange) { return; }
+  setTimeout(() => {
+    // Dispatching inside an update is not allowed; re-check the table is still where we found it.
+    const v = u.view;
+    const again = md.formatAllTables(v.state.doc.toString())?.changes.find(c => c.from <= prevLine.to && c.to >= prevLine.from);
+    if (again && !isTableLine(v.state.doc.lineAt(v.state.selection.main.head).text)) {
+      v.dispatch({ changes: { from: again.from, to: again.to, insert: again.insert }, userEvent: 'input.format' });
+    }
+  });
+});
+
 /** Keeps ordered lists numbered 1, 2, 3… when items are added, removed or moved. */
 const autoRenumber = EditorState.transactionFilter.of(tr => {
   if (!tr.docChanged || tr.annotation(External) || !tr.isUserEvent('input') && !tr.isUserEvent('delete') && !tr.isUserEvent('move') && !tr.isUserEvent('undo') && !tr.isUserEvent('redo')) { return tr; }
@@ -717,7 +749,7 @@ function replaceText(view: EditorView, text: string) {
 let view: EditorView | undefined;
 let toolbar: ReturnType<typeof createToolbar> | undefined;
 
-function createEditor(text: string, settings: { toolbar?: boolean; minimap?: unknown; autoCloseBrackets?: boolean; readableLineLength?: boolean; fontSize?: number; fontFamily?: string; }) {
+function createEditor(text: string, settings: { tableAutoFormat?: boolean; toolbar?: boolean; minimap?: unknown; autoCloseBrackets?: boolean; readableLineLength?: boolean; fontSize?: number; fontFamily?: string; }) {
   const body = document.body;
   body.classList.toggle('readable', settings.readableLineLength !== false);
   body.style.setProperty('--diamond-font-size', settings.fontSize ? settings.fontSize + 'px' : null);
@@ -762,6 +794,7 @@ function createEditor(text: string, settings: { toolbar?: boolean; minimap?: unk
     events,
     syncOut,
     autoRenumber,
+    ...(settings.tableAutoFormat === false ? [] : [autoFormatTables]),
     reportSelection,
     theme,
   ];

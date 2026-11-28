@@ -147,7 +147,7 @@ export class LiveEditorProvider implements vscode.CustomTextEditorProvider, Live
 
     const settings = () => {
       const c = vscode.workspace.getConfiguration('diamond.liveEditor');
-      return { minimap: minimapSettings(), toolbar: c.get('toolbar', true), autoCloseBrackets: c.get('autoCloseBrackets', true), readableLineLength: c.get('readableLineLength', true), fontSize: c.get<number>('fontSize') || undefined, fontFamily: c.get<string>('fontFamily') || undefined };
+      return { minimap: minimapSettings(), toolbar: c.get('toolbar', true), autoCloseBrackets: c.get('autoCloseBrackets', true), readableLineLength: c.get('readableLineLength', true), tableAutoFormat: vscode.workspace.getConfiguration('diamond.tables').get('autoFormat', true), fontSize: c.get<number>('fontSize') || undefined, fontFamily: c.get<string>('fontFamily') || undefined };
     };
 
     const disposables: vscode.Disposable[] = [
@@ -236,7 +236,7 @@ export class LiveEditorProvider implements vscode.CustomTextEditorProvider, Live
       }),
       vscode.workspace.onDidChangeConfiguration(e => {
         if (e.affectsConfiguration('editor.minimap', { uri: document.uri, languageId: 'markdown' })) { post({ type: 'minimap', minimap: minimapSettings() }); }
-        if (e.affectsConfiguration('diamond.liveEditor')) { sendText('init', { settings: settings() }); sendDiagnostics(); }
+        if (e.affectsConfiguration('diamond.liveEditor') || e.affectsConfiguration('diamond.tables')) { sendText('init', { settings: settings() }); sendDiagnostics(); }
       }),
     ];
 

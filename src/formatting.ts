@@ -109,6 +109,16 @@ export function registerFormatting(ctx: vscode.ExtensionContext, live: LiveTarge
     e.waitUntil(Promise.resolve(r.changes.map(c => vscode.TextEdit.replace(new vscode.Range(e.document.positionAt(c.from), e.document.positionAt(c.to)), c.insert))));
   }));
 
+  // Keep tables aligned when the note is saved (the live editor also aligns a table when you leave it).
+  ctx.subscriptions.push(vscode.workspace.onWillSaveTextDocument(e => {
+    if (e.document.languageId !== 'markdown' || !vscode.workspace.getConfiguration('diamond.tables').get('autoFormat', true)) { return; }
+    const text = e.document.getText();
+    if (!text.includes('|')) { return; }
+    const r = md.formatAllTables(text);
+    if (!r) { return; }
+    e.waitUntil(Promise.resolve(r.changes.map(c => vscode.TextEdit.replace(new vscode.Range(e.document.positionAt(c.from), e.document.positionAt(c.to)), c.insert))));
+  }));
+
   reg('diamond.insertCodeBlock', async () => {
     const pick = await vscode.window.showQuickPick(CODE_LANGUAGES.map(l => ({ label: l || '(none)', value: l })), { placeHolder: 'Code block language' });
     if (pick) { await run({ op: 'codeBlock', lang: pick.value }, (t, s) => fmt.codeBlock(t, s, pick.value)); }
