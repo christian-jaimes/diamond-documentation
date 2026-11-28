@@ -1,6 +1,6 @@
 // Editor-agnostic Markdown helpers: paste link, table of contents, table navigation
 // and list renumbering. Same contract as format.ts (offsets in, EditResult out).
-import { Change, EditResult, Sel, linesOf, lineIndexAt, splitRow } from './format';
+import { Change, EditResult, Sel, formatTable, linesOf, lineIndexAt, splitRow } from './format';
 
 const lo = (s: Sel) => Math.min(s.anchor, s.head);
 const hi = (s: Sel) => Math.max(s.anchor, s.head);
@@ -135,6 +135,27 @@ export function tableNavigate(text: string, pos: number, forward: boolean): Edit
   }
   const target = cellRanges(lines[r].text)[c] ?? [0, 0];
   return { changes: [], selections: [{ anchor: lines[r].from + target[0], head: lines[r].from + target[1] }] };
+}
+
+/** Align the pipes of every table outside code blocks. Returns undefined when they are all aligned already. */
+export function formatAllTables(text: string): EditResult | undefined {
+  const lines = linesOf(text);
+  const changes: Change[] = [];
+  let fence = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i].text)) { fence = !fence; continue; }
+    if (fence || !isTableRow(lines[i].text)) { continue; }
+    let end = i;
+    while (end + 1 < lines.length && isTableRow(lines[end + 1].text)) { end++; }
+    // A table needs its separator row; other pipe-delimited lines are left alone.
+    if (end > i && isSep(splitRow(lines[i + 1].text))) {
+      const r = formatTable(text, lines[i].from);
+      const c = r?.changes[0];
+      if (c && text.slice(c.from, c.to) !== c.insert) { changes.push(c); }
+    }
+    i = end;
+  }
+  return changes.length ? { changes, selections: [] } : undefined;
 }
 
 // ------------------------------------------------------------------ list numbering
