@@ -4,6 +4,7 @@ import { LinkIndex } from './linkIndex';
 import { registerFormatting } from './formatting';
 import { registerLinkFeatures, setLiveTarget } from './linkFeatures';
 import { registerLinkViews } from './linkViews';
+import { registerTocView } from './tocView';
 import { registerRenameHandling } from './renameLinks';
 import { GraphPanel, GraphSidebarProvider } from './graphView';
 import { GraphColors } from './colorConfig';
@@ -27,6 +28,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   registerFormatting(ctx, live, index);
   registerLinkFeatures(ctx, index);
   registerLinkViews(ctx, index);
+  registerTocView(ctx, live);
   registerRenameHandling(ctx, index);
 
   ctx.subscriptions.push(

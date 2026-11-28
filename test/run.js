@@ -170,4 +170,17 @@ assert.strictEqual(noteSignature(parse('a [[x]] #t')), noteSignature(parse('b c 
 assert.notStrictEqual(noteSignature(parse('[[x]]')), noteSignature(parse('[[y]]')));
 
 require('./mdTools.test.js');
+
+// Table of contents tree: headings nest by level, even when levels are skipped
+{
+  const { headingTree } = require('../out/tocView');
+  const h = (level, text, line) => ({ level, text, line });
+  const tree = headingTree([h(1, 'A', 0), h(2, 'A1', 2), h(4, 'A1x', 4), h(2, 'A2', 6), h(1, 'B', 8), h(3, 'B1', 10)]);
+  assert.deepStrictEqual(tree.map(n => n.heading.text), ['A', 'B']);
+  assert.deepStrictEqual(tree[0].children.map(n => n.heading.text), ['A1', 'A2']);
+  assert.deepStrictEqual(tree[0].children[0].children.map(n => n.heading.text), ['A1x']);
+  assert.deepStrictEqual(tree[1].children.map(n => n.heading.text), ['B1']);
+  assert.deepStrictEqual(headingTree([h(2, 'x', 0), h(1, 'y', 1)]).map(n => n.heading.text), ['x', 'y']);
+}
+
 console.log('all tests passed');
