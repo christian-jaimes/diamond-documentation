@@ -2,6 +2,7 @@
 //   ==highlight==   [[wikilinks]]   ![[embeds]]   #tags
 import type { MarkdownConfig } from '@lezer/markdown';
 import { tags as t } from '@lezer/highlight';
+import { emojiForName } from '../shared/emoji';
 
 const HighlightDelim = { resolve: 'Highlight', mark: 'HighlightMark' };
 const isSpace = (s: string) => s === '' || /\s/.test(s);
@@ -56,6 +57,19 @@ export const Tag: MarkdownConfig = {
       if (next !== 35 /* # */ || (pos > cx.offset && !isSpace(cx.slice(pos - 1, pos)))) { return -1; }
       const m = /^#[\p{L}\p{N}_\-/]*[\p{L}_\-/][\p{L}\p{N}_\-/]*/u.exec(cx.slice(pos, cx.end));
       return m ? cx.addElement(cx.elt('Tag', pos, pos + m[0].length)) : -1;
+    },
+  }],
+};
+
+/** `:smile:` shortcodes that name a known emoji. */
+export const Emoji: MarkdownConfig = {
+  defineNodes: [{ name: 'Emoji' }],
+  parseInline: [{
+    name: 'Emoji',
+    parse(cx, next, pos) {
+      if (next !== 58 /* : */ || (pos > cx.offset && /[\w:]/.test(cx.slice(pos - 1, pos)))) { return -1; }
+      const m = /^:([\w+-]+):(?![\w:])/.exec(cx.slice(pos, Math.min(cx.end, pos + 60)));
+      return m && emojiForName(m[1]) ? cx.addElement(cx.elt('Emoji', pos, pos + m[0].length)) : -1;
     },
   }],
 };

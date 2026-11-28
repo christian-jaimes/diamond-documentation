@@ -2,6 +2,7 @@
 import { EditorView } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import { ICONS } from './icons';
+import { createEmojiPicker } from './emojiPicker';
 
 export interface ToolbarHost {
   /** Run a local formatting operation (same messages the VS Code commands send). */
@@ -35,6 +36,7 @@ export function createToolbar(host: ToolbarHost, getView: () => EditorView | und
   });
   bar.appendChild(heading);
 
+  const picker = createEmojiPicker(code => { const v = getView(); if (v) { host.format(v, { op: 'insert', text: code }); v.focus(); } });
   const groups: Button[][] = [
     [
       { id: 'bold', icon: 'bold', title: `Bold (${mod}B)`, run: wrap('bold') },
@@ -53,6 +55,7 @@ export function createToolbar(host: ToolbarHost, getView: () => EditorView | und
       { id: 'link', icon: 'link', title: `Link to a file (${mod}Alt+L)`, run: () => host.command('diamond.insertLink') },
       { id: 'codeblock', icon: 'file-code', title: `Code block (${mod}Shift+K)`, run: () => host.command('diamond.insertCodeBlock') },
       { id: 'table', icon: 'table', title: 'Insert table', run: () => host.command('diamond.insertTable') },
+      { id: 'emoji', icon: 'smiley', title: 'Insert emoji', run: () => picker.toggle(buttons.get('emoji')!) },
       { id: 'hr', icon: 'horizontal-rule', title: 'Divider', run: v => host.format(v, { op: 'divider' }) },
       { id: 'toc', icon: 'list-tree', title: 'Insert / update table of contents', run: v => host.format(v, { op: 'toc' }) },
     ],
